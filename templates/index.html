@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Management System</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 30px auto; }
+    input { margin: 4px; padding: 6px; }
+    button { padding: 6px 12px; margin: 2px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    footer { margin-top: 30px; color: #777; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>Student Management System</h1>
+
+  <h3 id="form-title">Add a student</h3>
+  <input id="name" placeholder="Name">
+  <input id="email" placeholder="Email">
+  <input id="program" placeholder="Program">
+  <input id="student-id" type="hidden">
+  <button onclick="saveStudent()">Save</button>
+  <button onclick="resetForm()">Clear</button>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Email</th><th>Program</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <footer>Version {{ version }}</footer>
+
+  <script>
+    async function loadStudents() {
+      const res = await fetch('/api/students');
+      const students = await res.json();
+      const rows = document.getElementById('rows');
+      rows.innerHTML = '';
+      for (const s of students) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.email}</td>` +
+          `<td>${s.program}</td><td>` +
+          `<button onclick='editStudent(${JSON.stringify(s)})'>Edit</button>` +
+          `<button onclick='deleteStudent(${s.id})'>Delete</button></td>`;
+        rows.appendChild(tr);
+      }
+    }
+
+    async function saveStudent() {
+      const id = document.getElementById('student-id').value;
+      const body = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        program: document.getElementById('program').value
+      };
+      const url = id ? '/api/students/' + id : '/api/students';
+      const method = id ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method, headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) { alert((await res.json()).error); return; }
+      resetForm();
+      loadStudents();
+    }
+
+    function editStudent(s) {
+      document.getElementById('student-id').value = s.id;
+      document.getElementById('name').value = s.name;
+      document.getElementById('email').value = s.email;
+      document.getElementById('program').value = s.program;
+      document.getElementById('form-title').textContent = 'Update student #' + s.id;
+    }
+
+    async function deleteStudent(id) {
+      await fetch('/api/students/' + id, {method: 'DELETE'});
+      loadStudents();
+    }
+
+    function resetForm() {
+      for (const f of ['student-id', 'name', 'email', 'program']) {
+        document.getElementById(f).value = '';
+      }
+      document.getElementById('form-title').textContent = 'Add a student';
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>
