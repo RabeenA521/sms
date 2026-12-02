@@ -1,0 +1,30 @@
+---
+- name: Configure the Student Management System environment
+  hosts: local
+  gather_facts: true
+
+  vars:
+    app_env_dir: "{{ ansible_env.HOME }}/sms-env"
+    app_env: development
+    app_port: 8000
+
+  tasks:
+    - name: Create the application environment directory
+      ansible.builtin.file:
+        path: "{{ app_env_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Install Python dependencies into a virtual environment
+      ansible.builtin.pip:
+        requirements: "{{ playbook_dir }}/../../requirements.txt"
+        virtualenv: "{{ app_env_dir }}/venv"
+        virtualenv_command: python3 -m venv
+
+    - name: Write the application environment file
+      ansible.builtin.copy:
+        dest: "{{ app_env_dir }}/app.env"
+        content: |
+          APP_ENV={{ app_env }}
+          APP_PORT={{ app_port }}
+        mode: "0640"
